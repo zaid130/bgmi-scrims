@@ -4,7 +4,7 @@
   "description": "KodxScrims - BGMI Scrims platform (minimal ready-to-run project)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
     "build": "echo 'No build step needed' && exit 0"
   },
   "dependencies": {
