@@ -101,7 +101,15 @@ app.use(session({
   secret: process.env.SESSION_SECRET || 'kodxsecret2025',
   resave: false,
   saveUninitialized: false,
-  store: MongoStore.create({ mongoUrl: process.env.MONGO_URI })
+  store: MongoStore.create({ 
+    mongoUrl: process.env.MONGO_URI,
+    touchAfter: 24 * 3600 // lazy session update
+  }),
+  cookie: {
+    secure: false, // Set to true if using HTTPS
+    httpOnly: true,
+    maxAge: 1000 * 60 * 60 * 24 // 24 hours
+  }
 }));
 
 // Multer for uploads (temp storage)
@@ -192,6 +200,8 @@ app.post('/contact', async (req, res) => {
 
 // Admin routes
 app.get(process.env.ADMIN_PATH || '/admin-9f7c2', (req, res) => {
+  console.log('Admin GET - Session ID:', req.sessionID);
+  console.log('Admin GET - Session admin:', req.session.admin);
   if (!req.session.admin) return res.render('admin_login', { error: null });
   res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
 });
@@ -209,12 +219,27 @@ app.post(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
   }
   
   req.session.admin = { email };
-  console.log('Login successful, redirecting to dashboard');
-  res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
+  console.log('Login successful - Session ID:', req.sessionID);
+  console.log('Login successful - Session admin set to:', req.session.admin);
+  
+  // Force session save before redirect
+  req.session.save((err) => {
+    if (err) {
+      console.error('Session save error:', err);
+      return res.render('admin_login', { error: 'Session save failed' });
+    }
+    console.log('Session saved successfully, redirecting to dashboard');
+    res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
+  });
 });
 
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard', async (req, res) => {
-  if (!req.session.admin) return res.redirect(process.env.ADMIN_PATH || '/admin-9f7c2');
+  console.log('Dashboard GET - Session ID:', req.sessionID);
+  console.log('Dashboard GET - Session admin:', req.session.admin);
+  if (!req.session.admin) {
+    console.log('No admin session found, redirecting to login');
+    return res.redirect(process.env.ADMIN_PATH || '/admin-9f7c2');
+  }
   const scrims = await Scrim.find().lean();
   const participants = await Participant.find().sort({ createdAt: -1 }).limit(50).lean();
   const contacts = await Contact.find().sort({ createdAt: -1 }).limit(50).lean();
@@ -248,6 +273,12 @@ app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/reject',
 
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/logout', (req, res) => {
   req.session.destroy(()=> res.redirect('/'));
+});
+
+// Temporary route to check admin (remove after testing)
+app.get('/check-admin', async (req, res) => {
+  const admins = await Admin.find();
+  res.json({ admins: admins.map(a => ({ email: a.email, passwordLength: a.password.length })) });
 });
 
 // Start server after seeding
