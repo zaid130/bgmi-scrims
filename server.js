@@ -1,4 +1,3 @@
-
 /**
  KodxScrims - minimal ready-to-run Node.js Express app
  Features:
@@ -10,12 +9,10 @@
  - Simple admin auth (session-based)
  - Join scrim with upload (payment proof) -> uploaded to Cloudinary
  - Contact form (sends EmailJS via client-side - server stores a copy)
- 
+
  To run:
  1. npm install
  2. node server.js
- 
- NOTE: This project includes provided credentials in .env (as you requested).
 */
 require('dotenv').config();
 const express = require('express');
@@ -29,7 +26,7 @@ const cloudinary = require('cloudinary').v2;
 const fs = require('fs');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3000; // Updated for Replit
 
 // Cloudinary config
 cloudinary.config({
@@ -116,18 +113,14 @@ async function seedInitial() {
       { title: 'BGMI Night Battle', description: 'Late-night 4v4 fun', fee: 75, prize: 750, startAt: new Date(now.getTime() + 5*24*60*60*1000) }
     ];
     for (let s of scrims) {
-      // use bundled banner if exists
       let bannerUrl = '/images/default-banner.jpg';
-      // create a simple banner path in public if not exists
       await Scrim.create({ ...s, bannerUrl });
     }
     console.log('Dummy scrims seeded');
   }
-  // Auto-upload QR image if not already uploaded (store in a simple file marker)
   const qrMarker = path.join(__dirname, 'data', 'qr_uploaded.txt');
   if (!fs.existsSync(path.join(__dirname, 'data'))) fs.mkdirSync(path.join(__dirname, 'data'));
   if (!fs.existsSync(qrMarker)) {
-    // look for public/images/qr.jpeg
     const localQr = path.join(__dirname, 'public', 'images', 'qr.jpeg');
     if (fs.existsSync(localQr)) {
       try {
@@ -146,7 +139,6 @@ async function seedInitial() {
 // Routes
 app.get('/', async (req, res) => {
   const scrims = await Scrim.find().sort({ startAt: 1 }).lean();
-  // read qr url if uploaded
   let qrUrl = null;
   const qrMarker = path.join(__dirname, 'data', 'qr_uploaded.txt');
   if (fs.existsSync(qrMarker)) qrUrl = fs.readFileSync(qrMarker, 'utf8');
@@ -180,7 +172,6 @@ app.post('/scrim/:id/join', upload.single('proof'), async (req, res) => {
   res.render('joined', { scrim });
 });
 
-// Contact form saves to DB; client side EmailJS will send mail directly from browser
 app.post('/contact', async (req, res) => {
   const { name, email, message } = req.body;
   await Contact.create({ name, email, message });
@@ -234,14 +225,13 @@ app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/reject',
   res.json({ ok: true });
 });
 
-// simple logout
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/logout', (req, res) => {
   req.session.destroy(()=> res.redirect('/'));
 });
 
 // Start server after seeding
 seedInitial().then(()=> {
-  app.listen(PORT, ()=> console.log('KodxScrims running on port', PORT));
+  app.listen(PORT, ()=> console.log(`KodxScrims running on port ${PORT}`));
 }).catch(e => {
   console.error('Seed error', e);
   process.exit(1);
