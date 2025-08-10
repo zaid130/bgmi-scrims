@@ -195,6 +195,10 @@ app.post('/scrim/:id/join', upload.single('proof'), async (req, res) => {
   res.render('joined', { scrim });
 });
 
+app.get('/contact', (req, res) => {
+  res.render('contact');
+});
+
 app.post('/contact', async (req, res) => {
   const { name, email, message } = req.body;
   await Contact.create({ name, email, message });
