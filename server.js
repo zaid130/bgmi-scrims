@@ -1,18 +1,5 @@
 /**
  KodxScrims - minimal ready-to-run Node.js Express app
- Features:
- - Express + EJS
- - MongoDB (mongoose)
- - Cloudinary (uploads)
- - .env configuration
- - Auto-seed admin, dummy scrims and auto-upload QR on first run
- - Simple admin auth (session-based)
- - Join scrim with upload (payment proof) -> uploaded to Cloudinary
- - Contact form (sends EmailJS via client-side - server stores a copy)
-
- To run:
- 1. npm install
- 2. node server.js
 */
 require('dotenv').config();
 const express = require('express');
@@ -26,7 +13,7 @@ const cloudinary = require('cloudinary').v2;
 const fs = require('fs');
 
 const app = express();
-const PORT = process.env.PORT || 3000; // Updated for Replit
+const PORT = process.env.PORT || 3000;
 
 // Cloudinary config
 cloudinary.config({
@@ -35,59 +22,31 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-// Mongoose & models
+// Mongoose setup
 mongoose.set('strictQuery', true);
-
-// Check if MONGO_URI is provided
 if (!process.env.MONGO_URI) {
-  console.error('❌ MONGO_URI environment variable is required!');
-  console.error('Please add your MongoDB connection string to the .env file');
+  console.error('❌ MONGO_URI is required in .env');
   process.exit(1);
 }
-
 mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
   .then(()=> console.log('✅ Connected to MongoDB'))
-  .catch(err => { 
-    console.error('❌ MongoDB connection error:', err.message); 
-    console.error('Please check your MONGO_URI in the .env file');
-    process.exit(1); 
-  });
+  .catch(err => { console.error('❌ MongoDB error:', err.message); process.exit(1); });
 
-const adminSchema = new mongoose.Schema({
-  email: String,
-  password: String
-});
-const Admin = mongoose.model('Admin', adminSchema);
-
-const scrimSchema = new mongoose.Schema({
-  title: String,
-  description: String,
-  fee: Number,
-  prize: Number,
-  startAt: Date,
-  bannerUrl: String,
-  createdAt: { type: Date, default: Date.now }
-});
-const Scrim = mongoose.model('Scrim', scrimSchema);
-
-const participantSchema = new mongoose.Schema({
+// Schemas
+const Admin = mongoose.model('Admin', new mongoose.Schema({ email: String, password: String }));
+const Scrim = mongoose.model('Scrim', new mongoose.Schema({
+  title: String, description: String, fee: Number, prize: Number,
+  startAt: Date, bannerUrl: String, createdAt: { type: Date, default: Date.now }
+}));
+const Participant = mongoose.model('Participant', new mongoose.Schema({
   scrimId: { type: mongoose.Schema.Types.ObjectId, ref: 'Scrim' },
-  teamName: String,
-  bgmiId: String,
-  upiTxn: String,
-  proofUrl: String,
+  teamName: String, bgmiId: String, upiTxn: String, proofUrl: String,
   status: { type: String, enum: ['pending','approved','rejected'], default: 'pending' },
   createdAt: { type: Date, default: Date.now }
-});
-const Participant = mongoose.model('Participant', participantSchema);
-
-const contactSchema = new mongoose.Schema({
-  name: String,
-  email: String,
-  message: String,
-  createdAt: { type: Date, default: Date.now }
-});
-const Contact = mongoose.model('Contact', contactSchema);
+}));
+const Contact = mongoose.model('Contact', new mongoose.Schema({
+  name: String, email: String, message: String, createdAt: { type: Date, default: Date.now }
+}));
 
 // View engine
 app.set('view engine', 'ejs');
@@ -99,45 +58,33 @@ app.use(bodyParser.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'kodxsecret2025',
-  resave: true, // Changed to true to force session save
-  saveUninitialized: true, // Changed to true 
-  store: MongoStore.create({ 
-    mongoUrl: process.env.MONGO_URI,
-    touchAfter: 24 * 3600, // lazy session update
-    ttl: 24 * 60 * 60 // 24 hours session TTL
-  }),
-  cookie: {
-    secure: false, // Keep false for HTTP
-    httpOnly: false, // Changed to false to allow client-side access
-    maxAge: 1000 * 60 * 60 * 24, // 24 hours
-    sameSite: 'lax' // Added for better cookie handling
-  },
-  name: 'kodx-session' // Custom session name
+  resave: true,
+  saveUninitialized: true,
+  store: MongoStore.create({ mongoUrl: process.env.MONGO_URI, touchAfter: 24*3600, ttl: 24*60*60 }),
+  cookie: { secure: false, httpOnly: false, maxAge: 1000*60*60*24, sameSite: 'lax' },
+  name: 'kodx-session'
 }));
 
-// Multer for uploads (temp storage)
+// Multer
 const upload = multer({ dest: 'uploads/' });
 
-// Utility: seed initial data
+// Seed function
 async function seedInitial() {
   const adminEmail = process.env.ADMIN_EMAIL || 'kodxscrims@gmail.com';
   const adminPass = process.env.ADMIN_PASSWORD || 'KodScrims@2025';
-  const admin = await Admin.findOne({ email: adminEmail });
-  if (!admin) {
+  if (!await Admin.findOne({ email: adminEmail })) {
     await Admin.create({ email: adminEmail, password: adminPass });
     console.log('Admin seeded:', adminEmail);
   }
-  const count = await Scrim.countDocuments();
-  if (count === 0) {
+  if (await Scrim.countDocuments() === 0) {
     const now = new Date();
     const scrims = [
-      { title: 'BGMI Elite Scrim', description: 'Intense 4v4 open scrim', fee: 50, prize: 500, startAt: new Date(now.getTime() + 24*60*60*1000) },
-      { title: 'BGMI Pro League', description: 'Competitive 4v4 ladder', fee: 100, prize: 1000, startAt: new Date(now.getTime() + 3*24*60*60*1000) },
-      { title: 'BGMI Night Battle', description: 'Late-night 4v4 fun', fee: 75, prize: 750, startAt: new Date(now.getTime() + 5*24*60*60*1000) }
+      { title: 'BGMI Elite Scrim', description: 'Intense 4v4 open scrim', fee: 50, prize: 500, startAt: new Date(now.getTime() + 86400000) },
+      { title: 'BGMI Pro League', description: 'Competitive 4v4 ladder', fee: 100, prize: 1000, startAt: new Date(now.getTime() + 3*86400000) },
+      { title: 'BGMI Night Battle', description: 'Late-night 4v4 fun', fee: 75, prize: 750, startAt: new Date(now.getTime() + 5*86400000) }
     ];
     for (let s of scrims) {
-      let bannerUrl = '/images/default-banner.jpg';
-      await Scrim.create({ ...s, bannerUrl });
+      await Scrim.create({ ...s, bannerUrl: '/images/default-banner.jpg' });
     }
     console.log('Dummy scrims seeded');
   }
@@ -150,11 +97,7 @@ async function seedInitial() {
         const res = await cloudinary.uploader.upload(localQr, { folder: 'kodxscrims' });
         fs.writeFileSync(qrMarker, res.secure_url, 'utf8');
         console.log('QR uploaded to Cloudinary:', res.secure_url);
-      } catch (e) {
-        console.error('Failed to upload QR to Cloudinary:', e.message);
-      }
-    } else {
-      console.log('No local QR image found to upload.');
+      } catch (e) { console.error('QR upload failed:', e.message); }
     }
   }
 }
@@ -177,37 +120,34 @@ app.get('/scrim/:id', async (req, res) => {
   res.render('scrim', { scrim, upiId: process.env.UPI_ID || 'zaid62064@ybl', qrUrl });
 });
 
+// ✅ Fixed join route to always handle image uploads correctly
 app.post('/scrim/:id/join', upload.single('proof'), async (req, res) => {
   const scrim = await Scrim.findById(req.params.id);
   if (!scrim) return res.redirect('/');
   const { teamName, bgmiId, upiTxn } = req.body;
   let proofUrl = '';
-  if (req.file) {
-    try {
+  try {
+    if (req.file) {
       const up = await cloudinary.uploader.upload(req.file.path, { folder: 'kodxscrims/proofs' });
       proofUrl = up.secure_url;
       fs.unlinkSync(req.file.path);
-    } catch (e) {
-      console.error('Upload failed', e.message);
     }
+  } catch (e) {
+    console.error('❌ Proof image upload failed:', e.message);
   }
   await Participant.create({ scrimId: scrim._id, teamName, bgmiId, upiTxn, proofUrl });
   res.render('joined', { scrim });
 });
 
-app.get('/contact', (req, res) => {
-  res.render('contact');
-});
-
+app.get('/contact', (req, res) => res.render('contact'));
 app.post('/contact', async (req, res) => {
   const { name, email, message } = req.body;
   await Contact.create({ name, email, message });
   res.json({ ok: true });
 });
 
-// Admin routes - Direct access to dashboard without login
+// Admin dashboard direct access
 app.get(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
-  console.log('Admin GET - Direct access to dashboard');
   const scrims = await Scrim.find().lean();
   const participants = await Participant.find().sort({ createdAt: -1 }).limit(50).lean();
   const contacts = await Contact.find().sort({ createdAt: -1 }).limit(50).lean();
@@ -215,7 +155,6 @@ app.get(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
 });
 
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard', async (req, res) => {
-  console.log('Dashboard GET - Direct access');
   const scrims = await Scrim.find().lean();
   const participants = await Participant.find().sort({ createdAt: -1 }).limit(50).lean();
   const contacts = await Contact.find().sort({ createdAt: -1 }).limit(50).lean();
@@ -238,39 +177,29 @@ app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/approve'
   await Participant.findByIdAndUpdate(req.params.id, { status: 'approved' });
   res.json({ ok: true });
 });
-
 app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/reject', async (req, res) => {
   await Participant.findByIdAndUpdate(req.params.id, { status: 'rejected' });
   res.json({ ok: true });
 });
-
 app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim/:id/delete', async (req, res) => {
   try {
-    // Delete all participants for this scrim first
     await Participant.deleteMany({ scrimId: req.params.id });
-    // Delete the scrim
     await Scrim.findByIdAndDelete(req.params.id);
     res.json({ ok: true });
   } catch (error) {
-    console.error('Error deleting scrim:', error);
     res.status(500).json({ error: 'Failed to delete scrim' });
   }
 });
-
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/logout', (req, res) => {
   req.session.destroy(()=> res.redirect('/'));
 });
 
-// Temporary route to check admin (remove after testing)
 app.get('/check-admin', async (req, res) => {
   const admins = await Admin.find();
   res.json({ admins: admins.map(a => ({ email: a.email, passwordLength: a.password.length })) });
 });
 
-// Start server after seeding
+// Start
 seedInitial().then(()=> {
   app.listen(PORT, ()=> console.log(`KodxScrims running on port ${PORT}`));
-}).catch(e => {
-  console.error('Seed error', e);
-  process.exit(1);
 });

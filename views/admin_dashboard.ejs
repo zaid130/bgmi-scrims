@@ -14,7 +14,8 @@
     </form>
     <ul>
       <% scrims.forEach(function(s){ %>
-        <li><strong><%= s.title %></strong> - <%= new Date(s.startAt).toLocaleString() %>
+        <li>
+          <strong><%= s.title %></strong> - <%= new Date(s.startAt).toLocaleString() %>
           <button onclick="deleteScrim('<%= s._id %>')" style="margin-left: 10px; background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Delete</button>
         </li>
       <% }) %>
@@ -24,8 +25,15 @@
     <h3>Participants (recent)</h3>
     <ul>
       <% participants.forEach(function(p){ %>
-        <li><%= p.teamName %> (<%= p.bgmiId %>) - <%= p.status %>
-          <% if (p.proofUrl) { %> <a href="<%= p.proofUrl %>" target="_blank">Proof</a> <% } %>
+        <li>
+          <strong><%= p.teamName %></strong> (<%= p.bgmiId %>) - <%= p.status %>
+          <% if (p.proofUrl) { %>
+            <br>
+            <a href="<%= p.proofUrl %>" target="_blank">
+              <img src="<%= p.proofUrl %>" alt="Payment Proof" style="max-width:150px;max-height:150px;margin-top:5px;border:1px solid #ccc;border-radius:4px;">
+            </a>
+          <% } %>
+          <br>
           <button onclick="action('<%= p._id %>', 'approve')">Approve</button>
           <button onclick="action('<%= p._id %>', 'reject')">Reject</button>
         </li>
