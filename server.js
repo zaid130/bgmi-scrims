@@ -201,40 +201,17 @@ app.post('/contact', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Admin routes
-app.get(process.env.ADMIN_PATH || '/admin-9f7c2', (req, res) => {
-  console.log('Admin GET - Session ID:', req.sessionID);
-  console.log('Admin GET - Session admin:', req.session.admin);
-  if (!req.session.admin) return res.render('admin_login', { error: null });
-  res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
-});
-
-app.post(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
-  const { email, password } = req.body;
-  console.log('Login attempt:', { email, password: password ? '[PROVIDED]' : '[MISSING]' });
-  
-  const admin = await Admin.findOne({ email });
-  console.log('Admin found:', admin ? 'YES' : 'NO');
-  
-  if (!admin || admin.password !== password) {
-    console.log('Login failed: Invalid credentials');
-    return res.render('admin_login', { error: 'Invalid credentials' });
-  }
-  
-  req.session.admin = { email };
-  console.log('Login successful - Session ID:', req.sessionID);
-  console.log('Login successful - Session admin set to:', req.session.admin);
-  console.log('Session saved successfully, redirecting to dashboard');
-  res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
+// Admin routes - Direct access to dashboard without login
+app.get(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
+  console.log('Admin GET - Direct access to dashboard');
+  const scrims = await Scrim.find().lean();
+  const participants = await Participant.find().sort({ createdAt: -1 }).limit(50).lean();
+  const contacts = await Contact.find().sort({ createdAt: -1 }).limit(50).lean();
+  res.render('admin_dashboard', { scrims, participants, contacts });
 });
 
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard', async (req, res) => {
-  console.log('Dashboard GET - Session ID:', req.sessionID);
-  console.log('Dashboard GET - Session admin:', req.session.admin);
-  if (!req.session.admin) {
-    console.log('No admin session found, redirecting to login');
-    return res.redirect(process.env.ADMIN_PATH || '/admin-9f7c2');
-  }
+  console.log('Dashboard GET - Direct access');
   const scrims = await Scrim.find().lean();
   const participants = await Participant.find().sort({ createdAt: -1 }).limit(50).lean();
   const contacts = await Contact.find().sort({ createdAt: -1 }).limit(50).lean();
@@ -242,7 +219,6 @@ app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard', async (req, r
 });
 
 app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim', upload.single('banner'), async (req, res) => {
-  if (!req.session.admin) return res.redirect(process.env.ADMIN_PATH || '/admin-9f7c2');
   const { title, description, fee, prize, startAt } = req.body;
   let bannerUrl = '/images/default-banner.jpg';
   if (req.file) {
@@ -255,13 +231,11 @@ app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim', upload.single('b
 });
 
 app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/approve', async (req, res) => {
-  if (!req.session.admin) return res.status(403).send('Forbidden');
   await Participant.findByIdAndUpdate(req.params.id, { status: 'approved' });
   res.json({ ok: true });
 });
 
 app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/reject', async (req, res) => {
-  if (!req.session.admin) return res.status(403).send('Forbidden');
   await Participant.findByIdAndUpdate(req.params.id, { status: 'rejected' });
   res.json({ ok: true });
 });
