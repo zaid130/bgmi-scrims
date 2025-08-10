@@ -27,12 +27,42 @@
       <label>UPI Transaction ID (optional)</label>
       <input name="upiTxn" />
       <label>Upload Payment Screenshot</label>
-      <input type="file" name="proof" accept="image/*" />
-      <button type="submit" class="btn">Submit Payment Proof</button>
+      <input type="file" name="proof" accept="image/*" id="proofFile" />
+      <div class="file-hint">Max size: 5MB. Supported: JPG, PNG, WEBP</div>
+      <button type="submit" class="btn" id="submitBtn">Submit Payment Proof</button>
     </form>
   </div>
 </div>
 <script>
+  // File validation
+  document.getElementById('proofFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        alert('File size must be less than 5MB');
+        e.target.value = '';
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        alert('Please select a valid image file');
+        e.target.value = '';
+        return;
+      }
+    }
+  });
+
+  // Show loading state when form is submitted
+  document.querySelector('form').addEventListener('submit', function(e) {
+    const submitBtn = document.getElementById('submitBtn');
+    const fileInput = document.querySelector('input[type="file"]');
+    
+    if (fileInput.files.length > 0) {
+      submitBtn.textContent = 'Uploading image... Please wait';
+      submitBtn.disabled = true;
+      submitBtn.style.opacity = '0.7';
+    }
+  });
+
   // Countdown
   const target = new Date('<%= scrim.startAt.toISOString() %>');
   function tick() {

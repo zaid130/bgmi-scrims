@@ -128,7 +128,15 @@ app.post('/scrim/:id/join', upload.single('proof'), async (req, res) => {
   let proofUrl = '';
   try {
     if (req.file) {
-      const up = await cloudinary.uploader.upload(req.file.path, { folder: 'kodxscrims/proofs' });
+      // Upload with compression and optimization for faster processing
+      const up = await cloudinary.uploader.upload(req.file.path, { 
+        folder: 'kodxscrims/proofs',
+        quality: 'auto:low',
+        fetch_format: 'auto',
+        width: 800,
+        height: 800,
+        crop: 'limit'
+      });
       proofUrl = up.secure_url;
       fs.unlinkSync(req.file.path);
     }
