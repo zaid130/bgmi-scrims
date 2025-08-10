@@ -1,0 +1,50 @@
+<%- include('partials_header') %>
+<h2>Admin Dashboard</h2>
+<section class="admin-grid">
+  <div>
+    <h3>Scrims</h3>
+    <form method="post" action="<%= (process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim' %>" enctype="multipart/form-data">
+      <input name="title" placeholder="Title" required />
+      <input name="fee" placeholder="Entry Fee" required />
+      <input name="prize" placeholder="Prize" required />
+      <input name="startAt" placeholder="Start (YYYY-MM-DD HH:MM)" required />
+      <textarea name="description" placeholder="Description"></textarea>
+      <input type="file" name="banner" accept="image/*" />
+      <button class="btn">Add Scrim</button>
+    </form>
+    <ul>
+      <% scrims.forEach(function(s){ %>
+        <li><strong><%= s.title %></strong> - <%= new Date(s.startAt).toLocaleString() %></li>
+      <% }) %>
+    </ul>
+  </div>
+  <div>
+    <h3>Participants (recent)</h3>
+    <ul>
+      <% participants.forEach(function(p){ %>
+        <li><%= p.teamName %> (<%= p.bgmiId %>) - <%= p.status %>
+          <% if (p.proofUrl) { %> <a href="<%= p.proofUrl %>" target="_blank">Proof</a> <% } %>
+          <button onclick="action('<%= p._id %>', 'approve')">Approve</button>
+          <button onclick="action('<%= p._id %>', 'reject')">Reject</button>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+  <div>
+    <h3>Contact Messages</h3>
+    <ul>
+      <% contacts.forEach(function(c){ %>
+        <li><strong><%= c.name %></strong>: <%= c.message %> (<%= c.email %>)</li>
+      <% }) %>
+    </ul>
+  </div>
+</section>
+<script>
+async function action(id, act) {
+  const url = '<%= (process.env.ADMIN_PATH || "/admin-9f7c2") %>/participant/' + id + '/' + (act==='approve'?'approve':'reject');
+  const res = await fetch(url, { method: 'POST' });
+  if (res.ok) location.reload();
+  else alert('Failed');
+}
+</script>
+<%- include('partials_footer') %>

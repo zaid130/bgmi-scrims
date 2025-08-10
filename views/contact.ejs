@@ -1,0 +1,29 @@
+<%- include('partials_header') %>
+<div class="contact">
+  <h2>Contact KodxScrims</h2>
+  <form id="contactForm">
+    <input name="name" placeholder="Your name" required />
+    <input name="email" placeholder="Your email" required />
+    <textarea name="message" placeholder="Message" required></textarea>
+    <button type="submit" class="btn">Send</button>
+  </form>
+  <p>Or email us at <strong>kodxscrims@gmail.com</strong></p>
+</div>
+<script>
+document.getElementById('contactForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = { name: fd.get('name'), email: fd.get('email'), message: fd.get('message') };
+  // send to server (stores in DB)
+  await fetch('/contact', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  // send via EmailJS client-side (requires keys in .env embedded in client.js)
+  if (window.emailjs) {
+    try {
+      await emailjs.send(process.env.EMAILJS_SERVICE_ID||'{{SERVICE_ID}}', process.env.EMAILJS_TEMPLATE_ID||'{{TEMPLATE_ID}}', payload, process.env.EMAILJS_PUBLIC_KEY||'{{PUBLIC_KEY}}');
+    } catch(e) { console.log('EmailJS fail', e); }
+  }
+  alert('Message sent. Thanks!');
+  e.target.reset();
+});
+</script>
+<%- include('partials_footer') %>

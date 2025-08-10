@@ -1,0 +1,13 @@
+<%- include('partials_header') %>
+<div class="admin-login">
+  <h2>Admin Login</h2>
+  <% if (error) { %><p class="error"><%= error %></p><% } %>
+  <form method="post" action="<%= (process.env.ADMIN_PATH || '/admin-9f7c2') %>">
+    <label>Email</label>
+    <input name="email" required />
+    <label>Password</label>
+    <input name="password" type="password" required />
+    <button class="btn" type="submit">Login</button>
+  </form>
+</div>
+<%- include('partials_footer') %>

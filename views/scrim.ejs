@@ -1,0 +1,50 @@
+<%- include('partials_header') %>
+<div class="scrim-detail">
+  <div class="left">
+    <img src="<%= scrim.bannerUrl %>" alt="banner" onerror="this.src='/images/default-banner.jpg'"/>
+    <h2><%= scrim.title %></h2>
+    <p><%= scrim.description %></p>
+    <div class="meta">
+      <div>Entry: ₹<%= scrim.fee %></div>
+      <div>Prize: ₹<%= scrim.prize %></div>
+      <div>Starts: <%= new Date(scrim.startAt).toLocaleString() %></div>
+      <div id="countdown"></div>
+    </div>
+  </div>
+  <div class="right">
+    <h3>Pay via UPI</h3>
+    <% if (qrUrl) { %>
+      <img src="<%= qrUrl %>" alt="UPI QR" class="qr" />
+    <% } else { %>
+      <img src="/images/qr.jpeg" alt="UPI QR" class="qr" />
+    <% } %>
+    <p>UPI ID: <strong><%= upiId %></strong></p>
+    <form action="/scrim/<%= scrim._id %>/join" method="post" enctype="multipart/form-data">
+      <label>Team Name</label>
+      <input name="teamName" required />
+      <label>BGMI ID</label>
+      <input name="bgmiId" required />
+      <label>UPI Transaction ID (optional)</label>
+      <input name="upiTxn" />
+      <label>Upload Payment Screenshot</label>
+      <input type="file" name="proof" accept="image/*" />
+      <button type="submit" class="btn">Submit Payment Proof</button>
+    </form>
+  </div>
+</div>
+<script>
+  // Countdown
+  const target = new Date('<%= scrim.startAt.toISOString() %>');
+  function tick() {
+    const now = new Date();
+    const diff = target - now;
+    if (diff <= 0) { document.getElementById('countdown').innerText = 'Started'; return; }
+    const d = Math.floor(diff / (1000*60*60*24));
+    const h = Math.floor(diff/(1000*60*60))%24;
+    const m = Math.floor(diff/(1000*60))%60;
+    const s = Math.floor(diff/1000)%60;
+    document.getElementById('countdown').innerText = `${d}d ${h}h ${m}m ${s}s`;
+  }
+  setInterval(tick, 1000); tick();
+</script>
+<%- include('partials_footer') %>
