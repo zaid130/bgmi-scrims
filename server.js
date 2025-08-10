@@ -240,6 +240,19 @@ app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/participant/:id/reject',
   res.json({ ok: true });
 });
 
+app.post((process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim/:id/delete', async (req, res) => {
+  try {
+    // Delete all participants for this scrim first
+    await Participant.deleteMany({ scrimId: req.params.id });
+    // Delete the scrim
+    await Scrim.findByIdAndDelete(req.params.id);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Error deleting scrim:', error);
+    res.status(500).json({ error: 'Failed to delete scrim' });
+  }
+});
+
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/logout', (req, res) => {
   req.session.destroy(()=> res.redirect('/'));
 });
