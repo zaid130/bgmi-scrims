@@ -1,7 +1,7 @@
 <%- include('partials_header') %>
 <h2>Admin Dashboard</h2>
 <section class="admin-grid">
-  <div>
+  <div class="admin-section">
     <h3>Scrims</h3>
     <form method="post" action="<%= (process.env.ADMIN_PATH || '/admin-9f7c2') + '/scrim' %>" enctype="multipart/form-data">
       <input name="title" placeholder="Title" required />
@@ -12,41 +12,48 @@
       <input type="file" name="banner" accept="image/*" />
       <button class="btn">Add Scrim</button>
     </form>
-    <ul>
+    <div style="margin-top: 20px;">
       <% scrims.forEach(function(s){ %>
-        <li>
-          <strong><%= s.title %></strong> - <%= new Date(s.startAt).toLocaleString() %>
-          <button onclick="deleteScrim('<%= s._id %>')" style="margin-left: 10px; background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer;">Delete</button>
-        </li>
+        <div style="background: rgba(0,0,0,0.3); padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 3px solid #ffb84d;">
+          <strong><%= s.title %></strong><br>
+          <small style="color: #bbb;"><%= new Date(s.startAt).toLocaleString() %></small>
+          <div style="margin-top: 10px;">
+            <button onclick="deleteScrim('<%= s._id %>')" class="btn-delete">Delete</button>
+          </div>
+        </div>
       <% }) %>
-    </ul>
+    </div>
   </div>
-  <div>
+  <div class="admin-section">
     <h3>Participants (recent)</h3>
-    <ul>
-      <% participants.forEach(function(p){ %>
-        <li>
-          <strong><%= p.teamName %></strong> (<%= p.bgmiId %>) - <%= p.status %>
-          <% if (p.proofUrl) { %>
-            <br>
+    <% participants.forEach(function(p){ %>
+      <div class="participant-item">
+        <div>
+          <strong><%= p.teamName %></strong> (<%= p.bgmiId %>)
+          <span style="background: <%= p.status === 'approved' ? '#27ae60' : p.status === 'rejected' ? '#e74c3c' : '#f39c12' %>; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-left: 10px;"><%= p.status.toUpperCase() %></span>
+        </div>
+        <% if (p.proofUrl) { %>
+          <div style="margin: 10px 0;">
             <a href="<%= p.proofUrl %>" target="_blank">
-              <img src="<%= p.proofUrl %>" alt="Payment Proof" style="max-width:150px;max-height:150px;margin-top:5px;border:1px solid #ccc;border-radius:4px;">
+              <img src="<%= p.proofUrl %>" alt="Payment Proof" style="max-width:120px;max-height:120px;border-radius:6px;border:2px solid rgba(255,184,77,0.3);">
             </a>
-          <% } %>
-          <br>
-          <button onclick="action('<%= p._id %>', 'approve')">Approve</button>
-          <button onclick="action('<%= p._id %>', 'reject')">Reject</button>
-        </li>
-      <% }) %>
-    </ul>
+          </div>
+        <% } %>
+        <div class="participant-actions">
+          <button onclick="action('<%= p._id %>', 'approve')" class="btn-approve">✓ Approve</button>
+          <button onclick="action('<%= p._id %>', 'reject')" class="btn-reject">✗ Reject</button>
+        </div>
+      </div>
+    <% }) %>
   </div>
-  <div>
+  <div class="admin-section">
     <h3>Contact Messages</h3>
-    <ul>
-      <% contacts.forEach(function(c){ %>
-        <li><strong><%= c.name %></strong>: <%= c.message %> (<%= c.email %>)</li>
-      <% }) %>
-    </ul>
+    <% contacts.forEach(function(c){ %>
+      <div style="background: rgba(0,0,0,0.3); padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 3px solid #3498db;">
+        <div><strong><%= c.name %></strong> (<%= c.email %>)</div>
+        <div style="margin-top: 8px; color: #ddd;"><%= c.message %></div>
+      </div>
+    <% }) %>
   </div>
 </section>
 <script>
