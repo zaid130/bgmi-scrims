@@ -37,9 +37,21 @@ cloudinary.config({
 
 // Mongoose & models
 mongoose.set('strictQuery', true);
+
+// Check if MONGO_URI is provided
+if (!process.env.MONGO_URI) {
+  console.error('❌ MONGO_URI environment variable is required!');
+  console.error('Please add your MongoDB connection string to the .env file');
+  process.exit(1);
+}
+
 mongoose.connect(process.env.MONGO_URI, { useNewUrlParser: true, useUnifiedTopology: true })
-  .then(()=> console.log('Connected to MongoDB'))
-  .catch(err => { console.error('MongoDB connection error:', err); process.exit(1); });
+  .then(()=> console.log('✅ Connected to MongoDB'))
+  .catch(err => { 
+    console.error('❌ MongoDB connection error:', err.message); 
+    console.error('Please check your MONGO_URI in the .env file');
+    process.exit(1); 
+  });
 
 const adminSchema = new mongoose.Schema({
   email: String,
@@ -186,9 +198,18 @@ app.get(process.env.ADMIN_PATH || '/admin-9f7c2', (req, res) => {
 
 app.post(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
   const { email, password } = req.body;
+  console.log('Login attempt:', { email, password: password ? '[PROVIDED]' : '[MISSING]' });
+  
   const admin = await Admin.findOne({ email });
-  if (!admin || admin.password !== password) return res.render('admin_login', { error: 'Invalid credentials' });
+  console.log('Admin found:', admin ? 'YES' : 'NO');
+  
+  if (!admin || admin.password !== password) {
+    console.log('Login failed: Invalid credentials');
+    return res.render('admin_login', { error: 'Invalid credentials' });
+  }
+  
   req.session.admin = { email };
+  console.log('Login successful, redirecting to dashboard');
   res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
 });
 
