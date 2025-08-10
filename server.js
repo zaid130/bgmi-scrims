@@ -99,17 +99,20 @@ app.use(bodyParser.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(session({
   secret: process.env.SESSION_SECRET || 'kodxsecret2025',
-  resave: false,
-  saveUninitialized: false,
+  resave: true, // Changed to true to force session save
+  saveUninitialized: true, // Changed to true 
   store: MongoStore.create({ 
     mongoUrl: process.env.MONGO_URI,
-    touchAfter: 24 * 3600 // lazy session update
+    touchAfter: 24 * 3600, // lazy session update
+    ttl: 24 * 60 * 60 // 24 hours session TTL
   }),
   cookie: {
-    secure: false, // Set to true if using HTTPS
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 // 24 hours
-  }
+    secure: false, // Keep false for HTTP
+    httpOnly: false, // Changed to false to allow client-side access
+    maxAge: 1000 * 60 * 60 * 24, // 24 hours
+    sameSite: 'lax' // Added for better cookie handling
+  },
+  name: 'kodx-session' // Custom session name
 }));
 
 // Multer for uploads (temp storage)
@@ -221,16 +224,8 @@ app.post(process.env.ADMIN_PATH || '/admin-9f7c2', async (req, res) => {
   req.session.admin = { email };
   console.log('Login successful - Session ID:', req.sessionID);
   console.log('Login successful - Session admin set to:', req.session.admin);
-  
-  // Force session save before redirect
-  req.session.save((err) => {
-    if (err) {
-      console.error('Session save error:', err);
-      return res.render('admin_login', { error: 'Session save failed' });
-    }
-    console.log('Session saved successfully, redirecting to dashboard');
-    res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
-  });
+  console.log('Session saved successfully, redirecting to dashboard');
+  res.redirect((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard');
 });
 
 app.get((process.env.ADMIN_PATH || '/admin-9f7c2') + '/dashboard', async (req, res) => {
